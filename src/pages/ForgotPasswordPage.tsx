@@ -32,7 +32,7 @@ export const ForgotPasswordPage = () => {
   }
 
   return (
-    <AuthLayout title="Reset access" subtitle="We will email you a secure reset link.">
+    <AuthLayout title="Reset access" subtitle="We will email you a secure DriveWise reset link.">
       <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
         <Input label="Email" placeholder="you@email.com" {...register('email')} error={errors.email?.message} />
         <Button type="submit" block disabled={isSubmitting}>

@@ -1,23 +1,71 @@
-# HabitFlow
+# DriveWise – Vehicle Fuel & Expense Tracker
 
-HabitFlow is a modern personal habit intelligence web app that lets people log cigarettes, water intake, gym sessions, to-dos, and "happy me" moments in one dashboard. It ships with Supabase authentication, personalized onboarding, interactive charts, and responsive UI built with Vite + React + Tailwind.
+DriveWise is a production-ready full tank mileage tracker that helps motorists log fuel fill-ups (manual entry or screenshot upload + OCR), every running expense, and servicing reminders. It calculates km/L, rupee-per-kilometre, cost breakdowns, and pushes maintenance alerts for any number of vehicles.
 
-## ✨ Features
+## ✨ Highlights
 
-- **Authentication** – email or mobile + password login, signup, and forgot-password powered by Supabase Auth.
-- **Secure profiles** – each user has a Supabase `profiles` record with onboarding state and metadata.
-- **Five trackers** – cigarettes, water, gym, to-dos, and happy moments with modal-based forms and CRUD actions.
-- **Timeline + dashboard** – daily summaries, quick actions, and combined timeline of everything logged today.
-- **Analytics** – interactive charts (Recharts) covering cigarette reduction, hydration, gym consistency, productivity, and mood.
-- **History view** – date-range selector with presets (7/14/30/90 days) and aggregated insights.
-- **Responsive UI** – Tailwind-based design optimized for desktop and mobile with accessible components.
+- **Supabase Auth + secure profiles** – email/mobile login, signup, and password reset. Each user owns their Supabase row-level secured data.
+- **Vehicle garage** – add bikes, cars, or fleets with odometer baselines, fuel type, and last servicing cost.
+- **Fuel log engine** – upload pump screenshots or PDFs for OCR via `tesseract.js`, capture density, enforce “Full Tank” validation, and store signed receipt URLs in Supabase Storage.
+- **Expense + maintenance tracking** – log servicing, tolls, parking, insurance, and misc costs with odometer references.
+- **Analytics dashboards** – lifetime mileage cards, reminder banners, mileage & cost charts, daily spending bars, timeline feeds, and 7–180 day custom reports.
+- **Reminder engine** – configure time-based (N months) and odometer-based (N km) servicing reminders per vehicle.
+- **Backup & restore** – export JSON backups, CSV summaries, or import data to instantly sync a new device.
 
 ## 🧱 Tech Stack
 
-- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS
-- **Auth + Database:** Supabase (Postgres + Row Level Security)
-- **Data Viz:** Recharts
-- **Forms & UX:** React Hook Form, Zod validation, React Router, React Hot Toast
+| Layer        | Stack                                                                 |
+|--------------|-----------------------------------------------------------------------|
+| Frontend     | React 18, TypeScript, Vite, Tailwind CSS, React Router, React Hook Form, Zod |
+| Auth & DB    | Supabase (PostgreSQL + Row Level Security + Storage)                  |
+| Charts       | Recharts                                                              |
+| OCR          | `tesseract.js` (in-browser extraction of odometer + litre values)     |
+| Toasts / UX  | React Hot Toast, custom modal + form components                       |
+
+## 📂 Project Structure
+
+```
+src/
+  components/
+    dashboard/      # summary cards, charts, timeline
+    forms/          # vehicle, fuel, expense, reminder modals
+    layouts/        # auth + app shells
+    ui/             # reusable button/card/input primitives
+  context/          # Supabase auth provider
+  hooks/            # useVehicles + useVehicleData data hooks
+  pages/            # login/signup, dashboard, reports, vehicles, export, settings
+  services/         # Supabase CRUD + snapshot builder
+  types/            # domain models (vehicles, fuel logs, reminders)
+  utils/            # calculations, OCR helper
+supabase/
+  schema.sql        # complete PostgreSQL / Supabase DDL
+```
+
+## 🛢 Database Schema & API
+
+All tables plus indexes/policies live in [`supabase/schema.sql`](supabase/schema.sql). Run the file inside Supabase SQL editor to create:
+
+- `profiles` – mirrors `auth.users`, tracks onboarding completion.
+- `vehicles` – vehicle metadata (type, fuel, odometer, servicing cost).
+- `fuel_logs` – full/partial tank entries with density, screenshot URL, OCR source.
+- `expense_logs` – maintenance + misc costs with categories.
+- `reminder_settings` – user-defined time/km intervals + last servicing snapshot.
+- `export_audits` – optional logging of backup actions.
+
+Row Level Security should restrict each table to `auth.uid() = user_id`. Create Supabase Storage bucket `drivewise-uploads` (private) for receipt uploads.
+
+### Service Layer
+
+`src/services/trackerService.ts` exposes the “API routes” used by the frontend:
+
+- `fetchVehicles`, `upsertVehicle`, `deleteVehicle`
+- `fetchVehicleBundle` (vehicles + fuel logs + expenses + reminders)
+- `recordFuelLog`, `recordExpenseLog`, `uploadReceiptImage`
+- `upsertReminderSetting`
+- `buildDashboardSnapshot` (calculations via `utils/calculations.ts`)
+- `exportUserData`, `importUserData`
+
+These functions map 1:1 to Supabase queries, giving the project a clear backend boundary even while using Supabase directly.
 
 ## 🚀 Getting Started
 
@@ -26,147 +74,61 @@ HabitFlow is a modern personal habit intelligence web app that lets people log c
    npm install
    ```
 
-2. **Environment variables** – create a `.env` file in the project root:
+2. **Environment variables** – create `.env` (never commit) with your Supabase project details:
    ```bash
-   VITE_SUPABASE_URL=your-supabase-project-url
-   VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
+   VITE_SUPABASE_URL=https://<project>.supabase.co
+   VITE_SUPABASE_ANON_KEY=your-anon-key
    ```
 
-3. **Supabase setup** – run the SQL below inside your Supabase project (SQL editor) to create all required tables:
-
-   ```sql
-   -- profiles table mirrors auth.users rows
-   create table if not exists public.profiles (
-     id uuid primary key references auth.users on delete cascade,
-     full_name text,
-     email text not null unique,
-     phone text unique,
-     onboarding_complete boolean default false,
-     created_at timestamptz default now()
-   );
-
-   create table if not exists public.cigarette_logs (
-     id uuid primary key default gen_random_uuid(),
-     user_id uuid references auth.users on delete cascade,
-     timestamp timestamptz not null,
-     count int not null default 1,
-     comment text,
-     created_at timestamptz default now()
-   );
-
-   create table if not exists public.water_logs (
-     id uuid primary key default gen_random_uuid(),
-     user_id uuid references auth.users on delete cascade,
-     timestamp timestamptz not null,
-     amount_ml int not null,
-     comment text,
-     created_at timestamptz default now()
-   );
-
-   create table if not exists public.gym_logs (
-     id uuid primary key default gen_random_uuid(),
-     user_id uuid references auth.users on delete cascade,
-     timestamp timestamptz not null,
-     duration_minutes int not null,
-     activity_type text not null,
-     comment text,
-     created_at timestamptz default now()
-   );
-
-   create table if not exists public.todos (
-     id uuid primary key default gen_random_uuid(),
-     user_id uuid references auth.users on delete cascade,
-     title text not null,
-     is_completed boolean default false,
-     created_at timestamptz default now(),
-     completed_at timestamptz
-   );
-
-   create table if not exists public.happy_me_logs (
-     id uuid primary key default gen_random_uuid(),
-     user_id uuid references auth.users on delete cascade,
-     timestamp timestamptz not null,
-     activity_title text not null,
-     mood_rating int check (mood_rating between 1 and 5),
-     comment text,
-     created_at timestamptz default now()
-   );
-
-   -- enable Row Level Security
-   alter table public.profiles enable row level security;
-   alter table public.cigarette_logs enable row level security;
-   alter table public.water_logs enable row level security;
-   alter table public.gym_logs enable row level security;
-   alter table public.todos enable row level security;
-   alter table public.happy_me_logs enable row level security;
-
-   -- policies so users only see their own data
-   create policy "Users access their profile" on public.profiles
-     for all using (auth.uid() = id) with check (auth.uid() = id);
-
-   create policy "Users manage own cigarette logs" on public.cigarette_logs
-     for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-
-   create policy "Users manage own water logs" on public.water_logs
-     for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-
-   create policy "Users manage own gym logs" on public.gym_logs
-     for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-
-   create policy "Users manage own todos" on public.todos
-     for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-
-   create policy "Users manage own happy logs" on public.happy_me_logs
-     for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-   ```
+3. **Provision Supabase**
+   - Run `supabase/schema.sql` in the SQL editor.
+   - Enable Row Level Security on all tables (included in script if desired).
+   - Create storage bucket `drivewise-uploads` (private) for receipts. Grant authenticated users upload + signed URL permissions.
 
 4. **Run locally**
    ```bash
    npm run dev
    ```
-   Visit `http://localhost:5173` and sign up with email + mobile. Use the onboarding flow to unlock the dashboard.
+   Visit `http://localhost:5173`, sign up, complete onboarding, and add your first vehicle.
 
-5. **Build for production**
+5. **Build / preview**
    ```bash
    npm run build && npm run preview
    ```
 
-## 🌐 Deployment Notes
+## 📊 UI & Feature Overview
 
-- Deploy the Vite app to any static host (Netlify, Vercel, Render static sites, Cloudflare Pages). Set the same environment variables in the hosting provider so the Supabase client can connect.
-- Supabase handles hosting for the Postgres database + authentication. Ensure the `Site URL` in Supabase Authentication settings matches your deployed domain for password reset redirects.
+| Screen            | Highlights                                                                 |
+|-------------------|-----------------------------------------------------------------------------|
+| Onboarding        | Motivational hero, fuel density info, optimisation guide, “Add Vehicle” CTA |
+| Dashboard         | Vehicle selector, lifetime stat cards, reminder banners, timeline, charts, quick actions |
+| Fuel Log Modal    | Manual fields + OCR upload, density capture, Full Tank validation, secured storage |
+| Expense Modal     | Maintenance/toll/parking/insurance logging                                  |
+| Reminder Modal    | Time & kilometre intervals, last service odometer/date inputs                |
+| Reports           | Custom date range, presets (7–180d), mileage line chart, daily spend bars, table exports |
+| Vehicles          | Garage overview, edit/delete, quick jump to dashboard                       |
+| Export            | JSON backups, CSV summary, import/restore with merge                         |
+| Settings          | Profile info, password reset trigger, reminder guidance                     |
 
-## 🔐 Test Accounts
+## 🔐 Deployment Notes
 
-Once Supabase is configured, create a test account through the live signup form (email/mobile + password). If you need seeded demo data, you can insert sample rows via Supabase SQL or the table editor.
+- Deploy the Vite build to Netlify, Vercel, Render, or any static host. Copy the Supabase env variables into the hosting provider.
+- In Supabase **Authentication → URL Configuration**, add your deployed domain for email magic-link and password-reset redirects.
+- Receipts live in Supabase Storage; ensure you configure access policies to allow uploads + signed URLs for authenticated users only.
 
 ## 🧪 Scripts
 
-| Command          | Description                     |
-| ---------------- | -------------------------------- |
-| `npm run dev`    | Start local dev server           |
-| `npm run build`  | Production build (Vite)          |
-| `npm run preview`| Preview production build locally |
-| `npm run lint`   | Run ESLint                       |
+| Command           | Description                         |
+|-------------------|-------------------------------------|
+| `npm run dev`     | Start Vite dev server               |
+| `npm run build`   | Production build                    |
+| `npm run preview` | Preview production bundle locally   |
+| `npm run lint`    | Run ESLint                          |
 
-## 📦 Repository Structure
+## ⚠️ Notes
 
-```
-src/
-  components/        # UI primitives, dashboards, forms
-  context/           # Supabase auth provider
-  hooks/             # Tracker data aggregation hook
-  lib/               # Supabase client
-  pages/             # Route views (auth, dashboard, history)
-  services/          # CRUD helpers for Supabase tables
-  types/             # Shared TypeScript types
-  utils/             # Date helpers
-```
+- OCR uses `tesseract.js` inside the browser; high-quality screenshots yield better autofill accuracy. Users can always correct values manually.
+- Mileage requires two consecutive **full tank** entries. Partial top-ups are logged but skipped from the mileage trend.
+- Export/import merges data by primary key, so you can move entire histories between Supabase projects or devices safely.
 
-## ⚠️ Limitations
-
-This repository ships the full frontend + Supabase integration, but deploying to a live URL requires:
-- A Supabase project (URL + anon key)
-- Static hosting provider to serve the built assets
-
-Follow the deployment notes above to publish HabitFlow publicly.
+Happy hypermiling! 🏎️💨

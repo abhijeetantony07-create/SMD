@@ -37,7 +37,10 @@ export const SignupPage = () => {
   }
 
   return (
-    <AuthLayout title="Design your best day." subtitle="Sign up once, get personalised dashboards, reminders, and insights forever.">
+    <AuthLayout
+      title="Build your DriveWise garage."
+      subtitle="Sign up to track mileage, rupee-per-kilometre, and maintenance reminders for every vehicle you own."
+    >
       <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
         <Input label="Full name" placeholder="Taylor Swift" {...register('fullName')} error={errors.fullName?.message} />
         <Input label="Work email" placeholder="taylor@team.com" {...register('email')} error={errors.email?.message} />

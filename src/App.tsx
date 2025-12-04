@@ -4,11 +4,14 @@ import { AuthProvider } from './context/AuthContext'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { AppLayout } from './components/layouts/AppLayout'
 import { DashboardPage } from './pages/DashboardPage'
-import { HistoryPage } from './pages/HistoryPage'
+import { ReportsPage } from './pages/ReportsPage'
 import { LoginPage } from './pages/LoginPage'
 import { SignupPage } from './pages/SignupPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { OnboardingPage } from './pages/OnboardingPage'
+import { VehiclesPage } from './pages/VehiclesPage'
+import { ExportPage } from './pages/ExportPage'
+import { SettingsPage } from './pages/SettingsPage'
 
 function App() {
   return (
@@ -26,10 +29,14 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
               <Route path="/" element={<DashboardPage />} />
-              <Route path="/history" element={<HistoryPage />} />
+              <Route path="/reports" element={<ReportsPage />} />
+              <Route path="/vehicles" element={<VehiclesPage />} />
+              <Route path="/export" element={<ExportPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
             </Route>
           </Route>
 
+          <Route path="/history" element={<Navigate to="/reports" replace />} />
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </BrowserRouter>
