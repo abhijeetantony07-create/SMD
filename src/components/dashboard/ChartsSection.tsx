@@ -1,117 +1,71 @@
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Line,
-  LineChart,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-  Cell,
-} from 'recharts'
+import { format } from 'date-fns'
+import { Line, LineChart, ResponsiveContainer, XAxis, YAxis, CartesianGrid, Tooltip, PieChart, Pie, Cell } from 'recharts'
+import { MileagePoint, CostBreakdown } from '../../types/tracker'
 import { Card } from '../ui/Card'
 
-const colors = ['#4f46e5', '#0ea5e9', '#22c55e', '#f97316', '#a855f7']
+const pieColors = ['#4f46e5', '#0ea5e9', '#f97316']
 
-interface Props {
-  chartSeries: Array<{
-    day: string
-    cigarettes: number
-    water: number
-    gymMinutes: number
-    todosCompleted: number
-    todosCreated: number
-    happyCount: number
-    moodAvg: number
-  }>
+interface ChartsSectionProps {
+  mileageTrend: MileagePoint[]
+  costBreakdown: CostBreakdown
 }
 
-export const ChartsSection = ({ chartSeries }: Props) => {
-  const pieData = [
-    { name: 'Gym sessions', value: chartSeries.reduce((acc, item) => acc + (item.gymMinutes > 0 ? 1 : 0), 0) },
-    { name: 'Happy moments', value: chartSeries.reduce((acc, item) => acc + item.happyCount, 0) },
-    { name: 'Tasks completed', value: chartSeries.reduce((acc, item) => acc + item.todosCompleted, 0) },
-  ]
+export const ChartsSection = ({ mileageTrend, costBreakdown }: ChartsSectionProps) => {
+  const trendData = mileageTrend.slice(-10).map((point) => ({
+    label: format(new Date(point.date), 'MMM d'),
+    mileage: point.mileage,
+    distance: point.distance,
+  }))
+
+  const costData = [
+    { name: 'Fuel', value: costBreakdown.fuel },
+    { name: 'Maintenance', value: costBreakdown.maintenance },
+    { name: 'Other', value: costBreakdown.other },
+  ].filter((slice) => slice.value > 0)
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <Card title="Cigarette progress" padding="lg">
-        <div className="h-72">
-          <ResponsiveContainer>
-            <LineChart data={chartSeries} margin={{ left: -20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="day" hide={chartSeries.length > 14} tick={{ fontSize: 12 }} />
-              <YAxis tick={{ fontSize: 12 }} allowDecimals={false} />
-              <Tooltip />
-              <Line type="monotone" dataKey="cigarettes" stroke="#f43f5e" strokeWidth={3} dot={false} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </Card>
-      <Card title="Water intake" padding="lg">
-        <div className="h-72">
-          <ResponsiveContainer>
-            <AreaChart data={chartSeries} margin={{ left: -20 }}>
-              <defs>
-                <linearGradient id="waterGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.8} />
-                  <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0.1} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="day" hide tick={{ fontSize: 12 }} />
-              <YAxis tickFormatter={(value) => `${Math.round(value / 1000)}L`} />
-              <Tooltip formatter={(value: number) => `${value} ml`} />
-              <Area type="monotone" dataKey="water" stroke="#0ea5e9" fillOpacity={1} fill="url(#waterGradient)" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      </Card>
-      <Card title="Gym consistency" padding="lg">
-        <div className="h-72">
-          <ResponsiveContainer>
-            <BarChart data={chartSeries} margin={{ left: -20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="day" hide tick={{ fontSize: 12 }} />
-              <YAxis />
-              <Tooltip />
-              <Bar dataKey="gymMinutes" fill="#22c55e" radius={[8, 8, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </Card>
-      <Card title="Productivity & happiness" padding="lg">
-        <div className="h-72 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="h-64">
+      <Card title="Mileage trend (Full Tank)" padding="lg">
+        <div className="h-80">
+          {trendData.length === 0 ? (
+            <div className="flex h-full items-center justify-center text-sm text-slate-500">Log at least two full tanks to see mileage.</div>
+          ) : (
             <ResponsiveContainer>
-              <LineChart data={chartSeries} margin={{ left: -10 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="day" hide tick={{ fontSize: 12 }} />
-                <YAxis yAxisId="left" tick={{ fontSize: 12 }} />
-                <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 12 }} domain={[0, 5]} />
-                <Tooltip />
-                <Line yAxisId="left" type="monotone" dataKey="todosCompleted" stroke="#6366f1" />
-                <Line yAxisId="right" type="monotone" dataKey="moodAvg" stroke="#f97316" />
+              <LineChart data={trendData} margin={{ left: -10 }}>
+                <CartesianGrid strokeDasharray="4 4" stroke="#e2e8f0" />
+                <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+                <YAxis unit=" km/L" tick={{ fontSize: 12 }} />
+                <Tooltip formatter={(value: number) => `${value.toFixed(2)} km/L`} />
+                <Line type="monotone" dataKey="mileage" stroke="#4f46e5" strokeWidth={3} dot={{ r: 4 }} />
               </LineChart>
             </ResponsiveContainer>
-          </div>
-          <div className="h-64">
-            <ResponsiveContainer>
+          )}
+        </div>
+      </Card>
+      <Card title="Cost breakdown" padding="lg">
+        <div className="flex h-80 flex-col items-center justify-center gap-6">
+          {costData.length === 0 ? (
+            <p className="text-sm text-slate-500">Add fuel or expense logs to unlock cost analytics.</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={240}>
               <PieChart>
-                <Tooltip />
-                <Pie data={pieData} dataKey="value" nameKey="name" outerRadius={100} innerRadius={60} paddingAngle={4}>
-                  {pieData.map((entry, index) => (
-                    <Cell key={`cell-${entry.name}`} fill={colors[index % colors.length]} />
+                <Tooltip formatter={(value: number) => `₹${value.toFixed(0)}`} />
+                <Pie data={costData} dataKey="value" nameKey="name" innerRadius={60} outerRadius={90} paddingAngle={4}>
+                  {costData.map((entry, index) => (
+                    <Cell key={entry.name} fill={pieColors[index % pieColors.length]} />
                   ))}
                 </Pie>
               </PieChart>
             </ResponsiveContainer>
-          </div>
+          )}
+          <ul className="w-full space-y-2 text-sm">
+            {costData.map((slice) => (
+              <li key={slice.name} className="flex items-center justify-between rounded-xl border border-slate-100 px-3 py-2">
+                <span className="font-medium text-slate-700">{slice.name}</span>
+                <span className="text-slate-500">₹{slice.value.toFixed(0)}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       </Card>
     </div>

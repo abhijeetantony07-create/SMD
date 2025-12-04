@@ -35,7 +35,7 @@ export const LoginPage = () => {
   }
 
   return (
-    <AuthLayout title="Track your habits. Own your day." subtitle="Powerful personal analytics with real-time sync across every habit tracker.">
+    <AuthLayout title="Monitor every kilometre." subtitle="Sign in to DriveWise to log fuel, expenses, and servicing reminders across all vehicles.">
       <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
         <Input label="Email or mobile" placeholder="you@email.com / 415-555-0101" {...register('identifier')} error={errors.identifier?.message} />
         <Input label="Password" type="password" placeholder="•••••••" {...register('password')} error={errors.password?.message} />
@@ -43,7 +43,7 @@ export const LoginPage = () => {
           {isSubmitting ? 'Signing in…' : 'Sign in'}
         </Button>
         <p className="text-center text-sm text-slate-500">
-          New to HabitFlow?{' '}
+          New to DriveWise?{' '}
           <Link to="/signup" className="font-semibold text-indigo-600">
             Create an account
           </Link>

@@ -1,52 +1,47 @@
+import { format } from 'date-fns'
+import { LifetimeTotals, FuelLog } from '../../types/tracker'
 import { Card } from '../ui/Card'
 import { Badge } from '../ui/Badge'
 
-interface Props {
-  todaySummary: {
-    cigarettes: number
-    waterMl: number
-    gymMinutes: number
-    gymStatus: boolean
-    todosCreated: number
-    todosCompleted: number
-    happyCount: number
-    avgMood: number
-  }
+interface SummaryCardsProps {
+  totals: LifetimeTotals | null
+  vehicleName: string
+  lastFill?: FuelLog | null
 }
 
-const formatLitres = (ml: number) => `${(ml / 1000).toFixed(1)} L`
+export const SummaryCards = ({ totals, vehicleName, lastFill }: SummaryCardsProps) => {
+  if (!totals) return null
 
-export const SummaryCards = ({ todaySummary }: Props) => {
   const cards = [
     {
-      label: 'Cigarettes today',
-      value: todaySummary.cigarettes,
-      helper: todaySummary.cigarettes === 0 ? 'Perfect streak!' : 'Keep reducing',
-      accent: 'bg-rose-50 text-rose-600',
-    },
-    {
-      label: 'Water intake',
-      value: formatLitres(todaySummary.waterMl),
-      helper: todaySummary.waterMl >= 2000 ? 'Goal reached' : 'Drink more water',
-      accent: 'bg-sky-50 text-sky-600',
-    },
-    {
-      label: 'Gym minutes',
-      value: todaySummary.gymMinutes,
-      helper: todaySummary.gymStatus ? 'You went today' : 'Schedule a sweat',
+      label: 'Avg mileage',
+      value: `${totals.avgMileage.toFixed(2)} km/L`,
+      helper: 'Full tank method',
       accent: 'bg-emerald-50 text-emerald-600',
     },
     {
-      label: 'Tasks done',
-      value: `${todaySummary.todosCompleted}/${todaySummary.todosCreated}`,
-      helper: 'Keep momentum',
-      accent: 'bg-amber-50 text-amber-600',
+      label: 'Cost per km',
+      value: totals.costPerKm ? `₹${totals.costPerKm.toFixed(2)}` : '—',
+      helper: 'Fuel + expenses',
+      accent: 'bg-indigo-50 text-indigo-600',
     },
     {
-      label: 'Happy moments',
-      value: todaySummary.happyCount,
-      helper: todaySummary.avgMood ? `Mood ${todaySummary.avgMood.toFixed(1)}/5` : 'Add a happy moment',
-      accent: 'bg-indigo-50 text-indigo-600',
+      label: 'Distance covered',
+      value: `${totals.totalDistanceKm.toFixed(1)} km`,
+      helper: vehicleName,
+      accent: 'bg-slate-100 text-slate-700',
+    },
+    {
+      label: 'Fuel consumed',
+      value: `${totals.totalFuelL.toFixed(1)} L`,
+      helper: 'Lifetime',
+      accent: 'bg-sky-50 text-sky-600',
+    },
+    {
+      label: 'Total expense',
+      value: `₹${totals.totalExpense.toFixed(0)}`,
+      helper: 'Fuel + maintenance',
+      accent: 'bg-amber-50 text-amber-600',
     },
   ]
 
@@ -59,6 +54,15 @@ export const SummaryCards = ({ todaySummary }: Props) => {
           <p className="text-sm text-slate-500">{card.helper}</p>
         </Card>
       ))}
+      {lastFill && (
+        <Card className="md:col-span-2 xl:col-span-5 bg-gradient-to-r from-indigo-600 to-slate-900 text-white">
+          <p className="text-xs uppercase tracking-[0.25em] text-white/70">Last fill-up</p>
+          <p className="text-2xl font-semibold">{format(new Date(lastFill.fill_date), 'MMM d, yyyy')}</p>
+          <p className="text-sm text-white/70">
+            Odometer {lastFill.odometer.toLocaleString()} km · {lastFill.fuel_quantity_l.toFixed(2)} L · ₹{lastFill.total_price.toFixed(0)}
+          </p>
+        </Card>
+      )}
     </div>
   )
 }
